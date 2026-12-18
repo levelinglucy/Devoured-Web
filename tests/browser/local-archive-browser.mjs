@@ -179,7 +179,77 @@ try {
       await context.close();
     }
   }
-  assert.equal(verified, 5);
+  // Long unbroken saved strings must reflow without changing the saved bytes.
+  const token = 'X'.repeat(300);
+  for (const [pageName, key, card, records] of [
+    ['fragments.html', 'aletheFragments', '.fragment', [
+      { title: token, text: 'Ordinary text' },
+      { title: 'Ordinary title', text: token }
+    ]],
+    ['trail.html', 'aletheSpawnTrail', '.spawn', [
+      { title: token, filename: 'story.html', created: '2026-12-18', content: 'Ordinary text' },
+      { title: 'Ordinary title', filename: token, created: '2026-12-18', content: 'Ordinary text' },
+      { title: 'Ordinary title', filename: 'story.html', created: token, content: 'Ordinary text' },
+      { title: 'Ordinary title', filename: 'story.html', created: '2026-12-18', content: token }
+    ]]
+  ]) {
+    const context = await browser.newContext({ viewport: { width: 320, height: 800 } });
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto(`${origin}/${pageName}`);
+      const raw = ' [ ' + records.map(record => JSON.stringify(record)).join(', ') + ' ] \r\n';
+      await page.evaluate(({ key, raw }) => {
+        localStorage.setItem(key, raw);
+        localStorage.setItem('reflow-sentinel', 'unchanged');
+      }, { key, raw });
+      await page.reload();
+      const cards = page.locator(card);
+      await cards.first().waitFor();
+      assert.equal(await cards.count(), records.length);
+      const fragments = pageName === 'fragments.html';
+      for (let i = 0; i < records.length; i++) {
+        const record = records[i];
+        const node = cards.nth(i);
+        assert.equal(await node.locator('h2').textContent(), record.title);
+        if (fragments) {
+          assert.equal(await node.locator('.text').textContent(), record.text);
+        } else {
+          assert.equal(await node.locator('.spawn-meta').textContent(),
+            '[' + record.filename + '] - ' + record.created);
+          assert.equal(await node.locator('pre').textContent(), record.content.slice(0, 200) + '...');
+        }
+      }
+      const encoded = page.locator('#backup-encoded');
+      assert.equal(await encoded.isVisible(), false);
+      const checkWidth = async (width, stage) => {
+        await page.setViewportSize({ width, height: 800 });
+        const geometry = await page.evaluate(() => ({
+          client: document.documentElement.clientWidth,
+          scroll: document.documentElement.scrollWidth
+        }));
+        assert.ok(geometry.scroll <= geometry.client,
+          `${pageName} ${stage} ${width}px: ${geometry.scroll} > ${geometry.client}`);
+      };
+      for (const width of [280, 320, 1000]) await checkWidth(width, 'before reveal');
+      await page.locator('#show-backup').click();
+      assert.equal(await encoded.isVisible(), true);
+      assert.equal(JSON.parse(await encoded.inputValue()), raw);
+      for (const width of [280, 320, 1000]) await checkWidth(width, 'after reveal');
+      assert.deepEqual(await page.evaluate(k => ({
+        archive: localStorage.getItem(k),
+        sentinel: localStorage.getItem('reflow-sentinel'),
+        count: localStorage.length
+      }), key), { archive: raw, sentinel: 'unchanged', count: 2 });
+      assert.deepEqual(errors, []);
+      verified++;
+      console.log(`${pageName}: long-token reflow and lossless backup passed`);
+    } finally {
+      await context.close();
+    }
+  }
+  assert.equal(verified, 7);
 } catch (error) {
   process.exitCode = 1;
   console.error('Browser smoke did not pass:', error);
