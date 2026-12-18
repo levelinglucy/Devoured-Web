@@ -1,5 +1,16 @@
 # Developer notes
 
+## Development — saved story card reflow (Unreleased)
+
+**Goal:** Keep saved uninterrupted text within Fragment and Ritual Trail cards at narrow viewport widths while retaining literal display and lossless opt-in backup.
+
+**Integration:** Separate draft candidate based on `e98cc7ec`; no main or deployment change. Existing Fragment storage and faction drafts remain separate.
+
+**Validation:** Added a served-origin Chrome regression to the existing archive smoke for 280, 320 and 1000 CSS px, before and after backup reveal, with synthetic long tokens, exact text and localStorage preservation assertions. Hosted execution pending; no claim of native mobile, Safari, zoom or full WCAG compliance.
+
+**Release:** Unreleased. **Next:** Inspect exact candidate hosted regression, obtain review and check branch requirements before integration. Reference: [WCAG reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow) and [CSS overflow wrapping](https://www.w3.org/TR/css-text-3/#overflow-wrap-property).
+
+
 ## Development — Shard first-theme contrast (Unreleased)
 
 **Goal:** Keep the status text legible when the first Fold palette is applied, while retaining normal-motion thematic animations and the existing reduced-motion preference.
