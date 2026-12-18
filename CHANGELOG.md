@@ -1,6 +1,7 @@
 # Change history
 
 ## Unreleased
+- Wrap uninterrupted saved Fragment titles/text and Ritual Trail titles/metadata within their cards without changing local story data or backup text (proposed).
 - Propose a stable, explicit name tie-break for equally powerful browser-local factions, shared by Territory heading and rival story gate; draft-only pending narrative-policy review.
 - Stop Worldskin's looping Shard theme animations and body colour transition for visitors requesting reduced motion, while preserving normal animation and story state.
 - Give Archivegod Pulse, Shard Thrones and Councilfire device-width viewports and narrow-screen wrapping/padding for enlarged text; leave story scripts and saved data unchanged.
